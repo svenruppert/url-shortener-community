@@ -98,7 +98,7 @@
         <!--        Vaadin Flow Properties-->
         <failOnMissingWebXml>false</failOnMissingWebXml>
 
-        <vaadin.version>25.2.3</vaadin.version>
+        <vaadin.version>25.4.0</vaadin.version>
         <drivers.downloader.phase>pre-integration-test</drivers.downloader.phase>
         <jetty.version>12.1.7</jetty.version>
         <warName>ROOT</warName>
