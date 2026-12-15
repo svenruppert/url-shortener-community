@@ -56,7 +56,7 @@
         <dependency>
             <groupId>eu.jsentinel.design</groupId>
             <artifactId>jSentinel-design-vaadin</artifactId>
-            <version>00.02.01</version>
+            <version>00.02.02</version>
         </dependency>
 
 <!--        <dependency>-->
