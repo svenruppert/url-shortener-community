@@ -8,7 +8,7 @@
     <parent>
         <groupId>com.svenruppert</groupId>
         <artifactId>dependencies</artifactId>
-        <version>06.02.04</version>
+        <version>06.02.07</version>
     </parent>
 
     <groupId>com.svenruppert.urlshortener</groupId>
@@ -64,6 +64,12 @@
     </licenses>
 
     <properties>
+        <!-- Stable pins against pre-releases managed by com.svenruppert:dependencies
+             06.02.07 (JUnit 6.2.0-M1, SLF4J 2.1.0-alpha1). Overriding the parent
+             properties also pins the transitive slf4j-api from core 06.02.07. -->
+        <slf4j.version>2.0.17</slf4j.version>
+        <junit-jupiter-api.version>6.1.1</junit-jupiter-api.version>
+        <junit-platform-launcher.version>6.1.1</junit-platform-launcher.version>
         <licenseName>European Union Public Licence, Version 1.2</licenseName>
         <app.main.class>com.svenruppert.rest.Application</app.main.class>
 
@@ -328,12 +334,12 @@
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <version>2.0.17</version>
+            <version>${slf4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
-            <version>2.0.17</version>
+            <version>${slf4j.version}</version>
         </dependency>
     </dependencies>
 

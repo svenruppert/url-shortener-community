@@ -647,7 +647,12 @@ public class BulkCreateView extends VerticalLayout implements HasLogger, I18nSup
             .computeStatusText(Optional.ofNullable(info.getExpiresAt()));
         final var expiryBadge = new Span(expiryStatus.text());
         expiryBadge.addClassName("js-pill");
-        expiryBadge.addClassName(switch (expiryStatus.theme()) { case "error" -> "js-pill--danger"; case "warning" -> "js-pill--warning"; case "success" -> "js-pill--success"; default -> "js-pill--neutral"; });
+        expiryBadge.addClassName(switch (expiryStatus.theme()) {
+          case "error" -> "js-pill--danger";
+          case "warning" -> "js-pill--warning";
+          case "success" -> "js-pill--success";
+          default -> "js-pill--neutral";
+        });
         linkRow.add(expiryBadge);
 
         // Protocol variant warning

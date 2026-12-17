@@ -330,7 +330,12 @@ public class DetailsDialog
     var statusText = computeStatusText(expiresAt);
     statusPill.setText(statusText.text());
     statusPill.addClassName("js-pill");
-    statusPill.addClassName(switch (statusText.theme()) { case "error" -> "js-pill--danger"; case "warning" -> "js-pill--warning"; case "success" -> "js-pill--success"; default -> "js-pill--neutral"; });
+    statusPill.addClassName(switch (statusText.theme()) {
+      case "error" -> "js-pill--danger";
+      case "warning" -> "js-pill--warning";
+      case "success" -> "js-pill--success";
+      default -> "js-pill--neutral";
+    });
 
     // Read-only "password protection: yes/no" indicator (view mode only). Driven
     // by the transported passwordProtected flag — the hash is never sent here.
