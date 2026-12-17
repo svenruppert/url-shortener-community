@@ -1,0 +1,10 @@
+# Remote repository filter of the resolver (url-shortener 8b3cb6ba, following
+# jCustos decision 5b74b40e): the groups the repository jsentinel-releases
+# (https://repo.jsentinel.eu/releases) may deliver. Enabled in .mvn/maven.config.
+# Any other artifact requested from jsentinel-releases is refused there and taken
+# from Maven Central. Repositories without a file of their own are not filtered.
+# Maven 3.9 (resolver 1.9) matches each group exactly, so every subgroup has a
+# line of its own; that also holds under Maven 4.
+eu.jsentinel
+eu.jsentinel.design
+com.svenruppert
