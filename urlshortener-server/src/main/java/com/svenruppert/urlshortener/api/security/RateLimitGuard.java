@@ -16,14 +16,17 @@ import java.time.Duration;
  * Per-IP request rate limiting (P120). Backed by jCustos's in-memory
  * {@link RateLimitPolicy}. Profile-aware (see {@link SecurityProfile}):
  * <ul>
- *   <li>PRODUCTION — 300 requests / minute / scope</li>
- *   <li>STRICT — 120 requests / minute / scope</li>
+ *   <li>PRODUCTION — {@value #REQUESTS_PER_MINUTE} requests / minute / scope</li>
+ *   <li>STRICT — {@value #REQUESTS_PER_MINUTE} requests / minute / scope</li>
  *   <li>DEVELOPMENT — disabled (so local runs and tests are unaffected)</li>
  * </ul>
  * Consulted at the top of {@code SecurityHttpHandler} (scope {@code api:<ip>})
  * and {@code RedirectHandler} (scope {@code redirect:<ip>}).
  */
 public final class RateLimitGuard {
+
+  /** Requests per minute and scope in PRODUCTION and STRICT (was 300 and 120; Sven, 2026-12-17). */
+  public static final int REQUESTS_PER_MINUTE = 3_000;
 
   public static final RateLimitGuard INSTANCE = fromProfile();
 
@@ -75,8 +78,7 @@ public final class RateLimitGuard {
 
   private static RateLimitGuard fromProfile() {
     return switch (SecurityProfile.current()) {
-      case PRODUCTION -> new RateLimitGuard(300, Duration.ofMinutes(1));
-      case STRICT -> new RateLimitGuard(120, Duration.ofMinutes(1));
+      case PRODUCTION, STRICT -> new RateLimitGuard(REQUESTS_PER_MINUTE, Duration.ofMinutes(1));
       case DEVELOPMENT -> new RateLimitGuard();
     };
   }

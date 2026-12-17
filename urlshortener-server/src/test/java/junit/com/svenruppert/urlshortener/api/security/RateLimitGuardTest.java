@@ -33,4 +33,14 @@ class RateLimitGuardTest {
     assertFalse(RateLimitGuard.INSTANCE.enabled());
     assertTrue(RateLimitGuard.INSTANCE.allow("anything"));
   }
+
+  @Test
+  void productionBudget_is3000PerMinute() {
+    // Sven, 2026-12-17: 120 (STRICT) and 300 (PRODUCTION) were far too low
+    RateLimitGuard guard = new RateLimitGuard(RateLimitGuard.REQUESTS_PER_MINUTE, Duration.ofMinutes(1));
+    for (int i = 0; i < 3_000; i++) {
+      assertTrue(guard.allow("ip"), "request " + (i + 1) + " must pass");
+    }
+    assertFalse(guard.allow("ip"));
+  }
 }
