@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import com.svenruppert.urlshortener.api.extension.LinkTargetGuards;
+import com.svenruppert.urlshortener.api.extension.LinkTargetRewriters;
 
 import static com.svenruppert.urlshortener.core.DefaultValues.PATH_REDIRECT;
 
@@ -130,6 +131,11 @@ public class RedirectHandler
       return;
     }
 
+    // Open-core seam (V00.24.00): a plug-in may rewrite the target URL (for
+    // example append campaign UTM parameters) after all guards allowed it and
+    // before the redirect. No rewriter registered = target returned unchanged.
+    final String targetUrl = LinkTargetRewriters.rewrite(code, mapping.originalUrl());
+
     // Per-link password gate (V00.22.00). Checked after expiry (410) and active
     // (404) so those terminal answers keep precedence. Unlike expiry — which
     // ends in a flat 410 — a protected link answers with a challenge and only
@@ -142,7 +148,7 @@ public class RedirectHandler
             && AppPasswordHashing.hasher().verify(submitted.toCharArray(), storedHash)) {
           // Correct password: count it exactly like a normal hit and redirect.
           recordRedirectEvent(exchange, code);
-          exchange.getResponseHeaders().add("Location", mapping.originalUrl());
+          exchange.getResponseHeaders().add("Location", targetUrl);
           exchange.sendResponseHeaders(HttpStatus.FOUND.code(), -1);
         } else {
           logger().info("password challenge failed for short code {}", code);
@@ -172,7 +178,7 @@ public class RedirectHandler
       recordRedirectEvent(exchange, code);
     }
 
-    exchange.getResponseHeaders().add("Location", mapping.originalUrl());
+    exchange.getResponseHeaders().add("Location", targetUrl);
     exchange.sendResponseHeaders(HttpStatus.FOUND.code(), -1);
   }
 
