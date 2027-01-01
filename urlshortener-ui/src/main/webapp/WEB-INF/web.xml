@@ -22,4 +22,14 @@
         <servlet-name>Vaadin Servlet</servlet-name>
         <url-pattern>/*</url-pattern>
     </servlet-mapping>
+    <!-- Application-specific session cookie. Browsers store cookies per host,
+         not per port: with the container default JSESSIONID, any other web
+         application on the same host (typically localhost) overwrites this
+         session id and the UI session is lost without an error message. -->
+    <session-config>
+        <cookie-config>
+            <name>URLSHORTENER_SESSION</name>
+            <http-only>true</http-only>
+        </cookie-config>
+    </session-config>
 </web-app>
