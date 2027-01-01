@@ -36,6 +36,7 @@ import static com.svenruppert.urlshortener.core.DefaultValues.PATH_ADMIN_SHORTEN
 import static com.svenruppert.urlshortener.core.DefaultValues.PATH_ADMIN_STATISTICS_COUNT;
 import static com.svenruppert.urlshortener.core.DefaultValues.PATH_AUTH_LOGIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <b>1220 HEAD requests, every single one answered 405</b> and not one 302, so
  * every one of those checkers considered the links broken. These tests pin the
  * corrected behavior: HEAD mirrors GET without a body, the bare origin answers
- * 404 rather than 400, an unsupported method names what is allowed, and a HEAD
+ * with the landing page, an unsupported method names what is allowed, and a HEAD
  * probe never counts as a click.
  */
 class RedirectMethodE2ETest
@@ -122,14 +123,19 @@ class RedirectMethodE2ETest
   }
 
   @Test
-  void bareOriginIsNotFoundForGetAndHead()
+  void bareOriginAnswersTheLandingPageForGetAndHead()
       throws Exception {
-    // Regression: the origin used to answer 400 to a perfectly well-formed
-    // request. Browsers, Googlebot and GPTBot all land here.
-    assertEquals(NOT_FOUND.code(), redirect("GET", "/").statusCode(),
-        "the bare origin carries no short code — that is 404, not a malformed request");
-    assertEquals(NOT_FOUND.code(), redirect("HEAD", "/").statusCode(),
-        "same answer for HEAD");
+    // The origin used to answer 400, later an empty 404. People who type only
+    // the domain now learn what it is (V00.24.00).
+    var get = redirect("GET", "/");
+    assertEquals(OK.code(), get.statusCode(), "the bare origin answers with the landing page");
+    assertTrue(get.body().contains("URL&nbsp;shortener"), get.body());
+    assertFalse(get.body().contains("Operated by"), "operator details only appear when configured");
+    assertFalse(get.body().contains("mailto:"), "a contact only appears when configured");
+
+    var head = redirect("HEAD", "/");
+    assertEquals(OK.code(), head.statusCode(), "same answer for HEAD");
+    assertTrue(head.body() == null || head.body().isEmpty(), "no body on HEAD");
   }
 
   @Test

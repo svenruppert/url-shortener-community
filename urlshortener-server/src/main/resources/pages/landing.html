@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{SITE}} – URL shortener</title>
+<meta name="description" content="{{SITE}} is a URL shortener. Open a short link and you go straight to the page behind it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2314a692%27/%3E%3C/svg%3E">
+<style>{{STYLE}}</style>
+</head>
+<body>
+<div class="wrap">
+<header class="brand">
+<svg width="52" height="28" viewBox="0 0 52 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 3H16C26 3 28 11 36 11.6"/><path d="M2 8.5H17C26 8.5 28 12.6 36 12.9"/><path d="M2 14H36"/><path d="M2 19.5H17C26 19.5 28 15.4 36 15.1"/><path d="M2 25H16C26 25 28 17 36 16.4"/><rect class="mark" x="38" y="7.5" width="13" height="13" rx="3" stroke="none"/></svg>
+<span>{{SITE}}</span>
+</header>
+<main>
+<section class="hero">
+<h1>{{SITE}} is a URL&nbsp;shortener.</h1>
+<p class="lead">It turns long web addresses into short links, for example for magazines, PDF issues and newsletters. Open a short link and you go straight to the page behind it.</p>
+<div class="actions">
+<a class="button" href="{{PROJECT_URL}}">Visit the project website</a>
+<a class="more" href="{{SOURCE_URL}}">Source code on GitHub</a>
+</div>
+<figure>
+<div class="flow">
+<div class="bundle">
+<div class="long">
+<div>https://www.example.com/</div>
+<div>magazine/2027/issue-01/</div>
+<div>articles/short-links-in-</div>
+<div>printed-issues?source=</div>
+<div>pdf&amp;page=42#section-3</div>
+</div>
+<svg class="wires" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M4 20H110C200 20 210 87 300 87"/><path d="M4 60H120C200 60 215 93.5 300 93.5"/><path d="M4 100H300"/><path d="M4 140H120C200 140 215 106.5 300 106.5"/><path d="M4 180H110C200 180 210 113 300 113"/></svg>
+<div class="node"></div>
+</div>
+<div class="short">{{SITE}}/abc123</div>
+</div>
+<figcaption>Five lines of address, one link you can type by hand.</figcaption>
+</figure>
+</section>
+<section class="questions" aria-labelledby="questions">
+<h2 id="questions">Common questions</h2>
+<div>
+<div class="qa">
+<h3>What happens when I open a short link?</h3>
+<p>Your browser asks {{SITE}} for the target and is sent straight to that page. Some links ask for a password first. The operator of the target page is responsible for its content.</p>
+</div>
+<div class="qa">
+<h3>Can I create short links here?</h3>
+<p>No, only users with an account on this service can create links. The software behind it is open source. To run your own, see the <a class="nowrap" href="{{PROJECT_URL}}">project website</a>.</p>
+</div>
+<div class="qa">
+<h3>What is recorded when I click?</h3>
+<p>The click statistics store the time, browser identification, language and referring page. Your IP address is not stored there in plain text, only as a shortened hash.</p>
+</div>
+{{REPORT_QUESTION}}
+</div>
+</section>
+</main>
+<footer>
+{{OPERATOR}}
+<nav aria-label="Legal">
+{{LEGAL_LINKS}}
+</nav>
+</footer>
+</div>
+</body>
+</html>

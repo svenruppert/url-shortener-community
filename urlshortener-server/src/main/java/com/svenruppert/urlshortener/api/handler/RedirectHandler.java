@@ -32,11 +32,13 @@ public class RedirectHandler
   private final UrlMappingLookup store;
   private final StatisticsWriter statisticsWriter;
   private final RequestDataExtractor requestDataExtractor;
+  private final RedirectPages pages;
 
   public RedirectHandler(UrlMappingLookup store, StatisticsWriter statisticsWriter) {
     this.store = store;
     this.statisticsWriter = statisticsWriter;
     this.requestDataExtractor = new RequestDataExtractor();
+    this.pages = new RedirectPages(RedirectPagesConfig.fromSystemProperties());
   }
 
   /**
@@ -81,14 +83,15 @@ public class RedirectHandler
       exchange.sendResponseHeaders(HttpStatus.BAD_REQUEST.code(), -1);
       return;
     }
-    // The bare origin carries no short code. That is a well-formed request for
-    // something that does not exist, so it is a 404 — not a 400. Browsers,
-    // Googlebot and GPTBot all reach this path; a malformed-request answer to a
-    // perfectly formed request misreports the problem. Serving a landing page
-    // here would need a configured UI address the server does not have.
+    // The bare origin carries no short code: somebody typed only the domain and
+    // wants to know what this is. Answer with the landing page (V00.24.00).
     final String code = path.substring((PATH_REDIRECT).length());
     if (code.isBlank()) {
-      exchange.sendResponseHeaders(HttpStatus.NOT_FOUND.code(), -1);
+      if (postRequest) {
+        refusePost(exchange);
+        return;
+      }
+      pages.sendLanding(exchange);
       return;
     }
     // A shortcode is a single path segment. Multi-segment paths like
@@ -97,7 +100,7 @@ public class RedirectHandler
     // the store (avoids per-request lookups and log spam on the hot path).
     if (code.indexOf('/') >= 0) {
       logger().debug("Ignoring non-shortcode path {}", code);
-      exchange.sendResponseHeaders(HttpStatus.NOT_FOUND.code(), -1);
+      pages.sendNotFound(exchange, code, HttpStatus.NOT_FOUND);
       return;
     }
     logger().debug("Looking for short code {}", code);
@@ -105,20 +108,20 @@ public class RedirectHandler
 
     if (mappingOpt.isEmpty()) {
       logger().debug("No mapping found for short code {}", code);
-      exchange.sendResponseHeaders(HttpStatus.NOT_FOUND.code(), -1);
+      pages.sendNotFound(exchange, code, HttpStatus.NOT_FOUND);
       return;
     }
 
     var mapping = mappingOpt.get();
     if (isExpired(mapping)) {
       logger().info("Short code {} is expired at {}", code, mapping.expiresAt().orElse(null));
-      exchange.sendResponseHeaders(HttpStatus.GONE.code(), -1);
+      pages.sendNotFound(exchange, code, HttpStatus.GONE);
       return;
     }
 
     if (!mapping.active()) {
       logger().info("Short code {} is inactive", code);
-      exchange.sendResponseHeaders(HttpStatus.NOT_FOUND.code(), -1);
+      pages.sendNotFound(exchange, code, HttpStatus.NOT_FOUND);
       return;
     }
 
@@ -166,8 +169,7 @@ public class RedirectHandler
 
     // Unprotected link: unchanged behaviour. POST has no meaning here.
     if (postRequest) {
-      exchange.getResponseHeaders().set("Allow", "GET, HEAD");
-      exchange.sendResponseHeaders(HttpStatus.METHOD_NOT_ALLOWED.code(), -1);
+      refusePost(exchange);
       return;
     }
 
@@ -180,6 +182,13 @@ public class RedirectHandler
 
     exchange.getResponseHeaders().add("Location", targetUrl);
     exchange.sendResponseHeaders(HttpStatus.FOUND.code(), -1);
+  }
+
+  /** Only a password-protected link takes a POST (RFC 9110: name what is allowed). */
+  private static void refusePost(HttpExchange exchange)
+      throws IOException {
+    exchange.getResponseHeaders().set("Allow", "GET, HEAD");
+    exchange.sendResponseHeaders(HttpStatus.METHOD_NOT_ALLOWED.code(), -1);
   }
 
   private void recordRedirectEvent(HttpExchange exchange, String shortCode) {
