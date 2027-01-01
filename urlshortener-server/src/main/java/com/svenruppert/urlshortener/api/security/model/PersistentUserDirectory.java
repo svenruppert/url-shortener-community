@@ -13,11 +13,13 @@ import com.svenruppert.urlshortener.api.security.roles.AuthorizationRole;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
@@ -36,10 +38,19 @@ import java.util.stream.Stream;
  */
 public final class PersistentUserDirectory implements UserDirectory, HasLogger {
 
+  /**
+   * Distance kept from the highest known id when the store has no high-water
+   * mark yet. Before V00.24.00 ids restarted at every server start, so ids of
+   * deleted users may lie just above the highest remaining one, and links or
+   * API keys may still refer to them.
+   */
+  private static final long LEGACY_ID_GAP = 1000L;
+
   private final UserDirectoryPersistence persistence;
   private final PasswordHasher hasher;
   private final Map<String, StoredUser> byUsername = new ConcurrentHashMap<>();
   private final Map<Long, ApiUser> byId = new ConcurrentHashMap<>();
+  private long lastUserId;
 
   public PersistentUserDirectory(UserDirectoryPersistence persistence,
                                  PasswordHasher hasher) {
@@ -48,8 +59,14 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
     Map<String, StoredUser> snapshot = persistence.load();
     snapshot.forEach((username, stored) -> {
       byUsername.put(username, stored);
-      byId.put(stored.user().id(), stored.user());
+      ApiUser other = byId.putIfAbsent(stored.user().id(), stored.user());
+      if (other != null) {
+        logger().error("User id {} is shared by '{}' and '{}': both can access the same links. "
+                + "Delete one of the accounts and create it again.",
+            stored.user().id(), other.name(), username);
+      }
     });
+    this.lastUserId = initialLastUserId(persistence.lastUserId());
     logger().info("PersistentUserDirectory loaded {} user(s)", snapshot.size());
   }
 
@@ -101,13 +118,27 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
   }
 
   @Override
+  public synchronized ApiUser createUser(String username, String plaintextPassword,
+                                         Set<AuthorizationRole> roles) {
+    Objects.requireNonNull(username);
+    if (byUsername.containsKey(username)) {
+      throw new IllegalStateException("user already exists: " + username);
+    }
+    ApiUser user = new ApiUser(lastUserId + 1, username, roleSetOf(roles));
+    addUser(username, plaintextPassword, user);
+    return user;
+  }
+
+  @Override
   public synchronized void addUser(String username, String plaintextPassword, ApiUser user) {
     Objects.requireNonNull(username);
     Objects.requireNonNull(plaintextPassword);
     Objects.requireNonNull(user);
+    requireIdAvailable(username, user);
     String hash = hasher.hash(plaintextPassword.toCharArray());
     byUsername.put(username, new StoredUser(user, hash));
     byId.put(user.id(), user);
+    lastUserId = Math.max(lastUserId, user.id());
     save();
     audit(new UserCreated(Instant.now(Clock.systemUTC()), username, firstRoleOf(user), null));
   }
@@ -117,8 +148,10 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
     if (byUsername.containsKey(username)) {
       throw new IllegalStateException("user already exists: " + username);
     }
+    requireIdAvailable(username, user);
     byUsername.put(username, new StoredUser(user, passwordHash));
     byId.put(user.id(), user);
+    lastUserId = Math.max(lastUserId, user.id());
     save();
   }
 
@@ -184,10 +217,27 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
     return hasher;
   }
 
+  private long initialLastUserId(long recorded) {
+    long highestKnown = byId.keySet().stream().mapToLong(Long::longValue).max().orElse(0L);
+    if (recorded == 0L && highestKnown > 0L) {
+      return Math.max(highestKnown, RESERVED_USER_IDS) + LEGACY_ID_GAP;
+    }
+    return Math.max(Math.max(recorded, highestKnown), RESERVED_USER_IDS);
+  }
+
+  private void requireIdAvailable(String username, ApiUser user) {
+    boolean taken = byUsername.entrySet().stream()
+        .anyMatch(e -> !e.getKey().equals(username)
+            && e.getValue().user().id().equals(user.id()));
+    if (taken) {
+      throw new IllegalStateException("user id already in use: " + user.id());
+    }
+  }
+
   private void save() {
     try {
       Map<String, StoredUser> snapshot = new LinkedHashMap<>(byUsername);
-      persistence.save(snapshot);
+      persistence.save(snapshot, lastUserId);
     } catch (RuntimeException failure) {
       logger().error("Failed to persist user directory ({} user(s) in memory): {}",
           byUsername.size(), failure.toString(), failure);
@@ -202,8 +252,12 @@ public final class PersistentUserDirectory implements UserDirectory, HasLogger {
   }
 
   private static EnumSet<AuthorizationRole> roleSetOf(ApiUser user) {
+    return roleSetOf(user.roles());
+  }
+
+  private static EnumSet<AuthorizationRole> roleSetOf(Collection<AuthorizationRole> roles) {
     EnumSet<AuthorizationRole> set = EnumSet.noneOf(AuthorizationRole.class);
-    set.addAll(user.roles());
+    set.addAll(roles);
     return set;
   }
 

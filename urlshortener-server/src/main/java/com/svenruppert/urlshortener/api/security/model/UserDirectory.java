@@ -4,6 +4,7 @@ import eu.jsentinel.jcustos.authentication.PasswordHasher;
 import com.svenruppert.urlshortener.api.security.roles.AuthorizationRole;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -25,6 +26,26 @@ public interface UserDirectory {
 
   Stream<ApiUser> all();
 
+  /**
+   * Ids up to this value are reserved for the first administrator and for
+   * users added with an explicit id; {@link #createUser} issues higher ones.
+   */
+  long RESERVED_USER_IDS = 2000L;
+
+  /**
+   * Creates a user under a newly issued id. An id is never issued twice, not
+   * even after its user was deleted or the server was restarted: links, API
+   * keys and analyst scopes refer to it.
+   *
+   * @throws IllegalStateException if the username is already taken
+   */
+  ApiUser createUser(String username, String plaintextPassword, Set<AuthorizationRole> roles);
+
+  /**
+   * Adds a user with an explicit id.
+   *
+   * @throws IllegalStateException if the id belongs to another user
+   */
   void addUser(String username, String plaintextPassword, ApiUser user);
 
   /**

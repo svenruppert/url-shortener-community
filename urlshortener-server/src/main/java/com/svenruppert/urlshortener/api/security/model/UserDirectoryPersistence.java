@@ -23,8 +23,14 @@ public interface UserDirectoryPersistence extends AutoCloseable {
   /** Loads the current snapshot (keyed by username); never {@code null}. */
   Map<String, StoredUser> load();
 
-  /** Persists the snapshot atomically. */
-  void save(Map<String, StoredUser> snapshot);
+  /**
+   * Highest user id ever issued, or {@code 0} if the backend has never
+   * recorded one (new store, or data written before V00.24.00).
+   */
+  long lastUserId();
+
+  /** Persists the snapshot and the highest issued user id atomically. */
+  void save(Map<String, StoredUser> snapshot, long lastUserId);
 
   /** Releases backend resources. Idempotent. */
   @Override

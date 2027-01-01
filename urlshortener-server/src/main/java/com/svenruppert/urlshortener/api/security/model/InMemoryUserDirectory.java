@@ -13,10 +13,12 @@ import com.svenruppert.urlshortener.api.security.roles.AuthorizationRole;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
@@ -39,6 +41,7 @@ public final class InMemoryUserDirectory implements UserDirectory {
   private final PasswordHasher hasher;
   private final Map<String, StoredUser> byUsername = new ConcurrentHashMap<>();
   private final Map<Long, ApiUser> byId = new ConcurrentHashMap<>();
+  private long lastUserId = RESERVED_USER_IDS;
 
   public InMemoryUserDirectory() {
     this(AppPasswordHashing.hasher());
@@ -109,8 +112,22 @@ public final class InMemoryUserDirectory implements UserDirectory {
     if (byUsername.containsKey(username)) {
       throw new IllegalStateException("user already exists: " + username);
     }
+    requireIdAvailable(username, user);
     byUsername.put(username, new StoredUser(user, passwordHash));
     byId.put(user.id(), user);
+    lastUserId = Math.max(lastUserId, user.id());
+  }
+
+  @Override
+  public synchronized ApiUser createUser(String username, String plaintextPassword,
+                                         Set<AuthorizationRole> roles) {
+    Objects.requireNonNull(username);
+    if (byUsername.containsKey(username)) {
+      throw new IllegalStateException("user already exists: " + username);
+    }
+    ApiUser user = new ApiUser(lastUserId + 1, username, roleSetOf(roles));
+    addUser(username, plaintextPassword, user);
+    return user;
   }
 
   @Override
@@ -118,9 +135,11 @@ public final class InMemoryUserDirectory implements UserDirectory {
     Objects.requireNonNull(username);
     Objects.requireNonNull(plaintextPassword);
     Objects.requireNonNull(user);
+    requireIdAvailable(username, user);
     String hash = hasher.hash(plaintextPassword.toCharArray());
     byUsername.put(username, new StoredUser(user, hash));
     byId.put(user.id(), user);
+    lastUserId = Math.max(lastUserId, user.id());
     audit(new UserCreated(Instant.now(Clock.systemUTC()), username, firstRoleOf(user), null));
   }
 
@@ -183,9 +202,22 @@ public final class InMemoryUserDirectory implements UserDirectory {
     return hasher;
   }
 
+  private void requireIdAvailable(String username, ApiUser user) {
+    boolean taken = byUsername.entrySet().stream()
+        .anyMatch(e -> !e.getKey().equals(username)
+            && e.getValue().user.id().equals(user.id()));
+    if (taken) {
+      throw new IllegalStateException("user id already in use: " + user.id());
+    }
+  }
+
   private static EnumSet<AuthorizationRole> roleSetOf(ApiUser user) {
+    return roleSetOf(user.roles());
+  }
+
+  private static EnumSet<AuthorizationRole> roleSetOf(Collection<AuthorizationRole> roles) {
     EnumSet<AuthorizationRole> set = EnumSet.noneOf(AuthorizationRole.class);
-    set.addAll(user.roles());
+    set.addAll(roles);
     return set;
   }
 

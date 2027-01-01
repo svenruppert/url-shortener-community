@@ -19,7 +19,6 @@ import com.svenruppert.urlshortener.core.auth.UserSummary;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.EnumSet;
 
 import static com.svenruppert.urlshortener.api.utils.RequestBodyUtils.jsonBodyOrBadRequest;
@@ -45,8 +44,6 @@ import static com.svenruppert.urlshortener.core.StringUtils.isNullOrBlank;
 @RequiresPermission("listUsers")
 public class UsersHandler
     implements HttpHandler, HasLogger {
-
-  private final AtomicLong sequence = new AtomicLong(2000);
 
   @Override
   public void handle(HttpExchange ex)
@@ -124,8 +121,7 @@ public class UsersHandler
       ErrorResponses.badRequest(ex, "unknown_role");
       return;
     }
-    ApiUser user = new ApiUser(sequence.incrementAndGet(), req.username(), roles);
-    directory.addUser(req.username(), req.password(), user);
+    ApiUser user = directory.createUser(req.username(), req.password(), roles);
     logger().info("user '{}' (id={}) created with roles {}", req.username(), user.id(), roles);
     SuccessResponses.withStatusJson(ex, 201, JacksonJson.toJson(toSummary(user)));
   }

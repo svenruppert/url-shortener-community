@@ -22,9 +22,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class EclipseStoreUserDirectoryPersistence
     implements UserDirectoryPersistence, HasLogger {
 
-  /** Storage root holding the {@code byUsername} map. */
+  /** Storage root holding the {@code byUsername} map and the id high-water mark. */
   public static final class AppUsersRoot {
     public Map<String, StoredUser> byUsername = new LinkedHashMap<>();
+    /** Added in V00.24.00; Eclipse-Store loads older data with {@code 0}. */
+    public long lastUserId;
   }
 
   private final EmbeddedStorageManager manager;
@@ -51,13 +53,19 @@ public final class EclipseStoreUserDirectoryPersistence
   }
 
   @Override
-  public void save(Map<String, StoredUser> snapshot) {
+  public long lastUserId() {
+    return root.lastUserId;
+  }
+
+  @Override
+  public void save(Map<String, StoredUser> snapshot, long lastUserId) {
     if (closed.get()) {
       throw new IllegalStateException("persistence is closed");
     }
     root.byUsername.clear();
     root.byUsername.putAll(snapshot);
-    manager.store(root.byUsername);
+    root.lastUserId = lastUserId;
+    manager.storeAll(root, root.byUsername);
   }
 
   /**
